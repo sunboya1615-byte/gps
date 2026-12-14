@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1">
+        <org.osmdroid.views.MapView android:id="@+id/map"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+        <TextView android:id="@+id/tvStatus"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_margin="8dp" android:background="#CC000000"
+            android:padding="8dp" android:textColor="#FFFFFF" android:textSize="13sp"
+            android:text="● 중지됨" />
+        <Button android:id="@+id/btnSetupWarn"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|end" android:layout_margin="4dp"
+            android:backgroundTint="#E53935" android:textColor="#FFFFFF"
+            android:text="⚠ 설정 필요" android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="10dp" android:background="@drawable/panel_bg"
+        android:elevation="8dp">
+
+        <TextView android:id="@+id/tvTarget"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="13sp" android:textColor="#333333"
+            android:text="지도를 길게 누르거나 좌표를 입력해 위치를 고르세요" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <EditText android:id="@+id/etCoord"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:hint="위도, 경도  (예: 38.1234, 128.5678)" android:inputType="text"
+                android:singleLine="true" android:imeOptions="actionGo" android:textSize="14sp" />
+            <Button android:id="@+id/btnGo" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="적용" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btnStart" android:layout_width="0dp"
+                android:layout_height="56dp" android:layout_weight="2"
+                android:backgroundTint="#2E7D32" android:textColor="#FFFFFF"
+                android:textSize="16sp" android:textStyle="bold" android:text="▶ 이 위치로 고정" />
+            <Button android:id="@+id/btnStop" android:layout_width="0dp"
+                android:layout_height="56dp" android:layout_weight="1"
+                android:backgroundTint="#C62828" android:textColor="#FFFFFF"
+                android:textStyle="bold" android:text="■ 정지" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btnList" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="📂 좌표목록" />
+            <Button android:id="@+id/btnFav" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="★ 저장" />
+            <Button android:id="@+id/btnJoy" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="🕹 조이스틱" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="이동속도 " android:textSize="13sp" />
+            <Spinner android:id="@+id/spSpeed" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" />
+            <Button android:id="@+id/btnGuide" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="⚙ 설정가이드" />
+            <Button android:id="@+id/btnUpdate" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="⟳ 업데이트" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
