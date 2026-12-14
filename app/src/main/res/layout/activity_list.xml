@@ -36,7 +36,7 @@
             android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false"
             android:divider="@null" android:dividerHeight="8dp" android:fastScrollEnabled="true"
             android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp"
-            android:paddingBottom="96dp" android:scrollbarStyle="outsideOverlay" />
+            android:paddingBottom="90dp" android:scrollbarStyle="outsideOverlay" />
 
         <LinearLayout android:id="@+id/empty" android:layout_width="match_parent"
             android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
@@ -54,9 +54,17 @@
         </LinearLayout>
     </LinearLayout>
 
-    <TextView android:id="@+id/btnImport" style="@style/BigButton"
-        android:layout_width="wrap_content" android:layout_gravity="bottom|end"
-        android:layout_margin="18dp" android:background="@drawable/btn_primary"
-        android:drawableStart="@drawable/ic_add" android:elevation="8dp"
-        android:paddingStart="18dp" android:paddingEnd="22dp" android:text="파일 불러오기" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="bottom" android:background="#FFFFFF" android:elevation="12dp"
+        android:orientation="horizontal" android:padding="12dp">
+        <TextView android:id="@+id/btnImport" style="@style/BigButton"
+            android:layout_width="0dp" android:layout_weight="1"
+            android:background="@drawable/btn_primary" android:drawableStart="@drawable/ic_add"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:text="파일 불러오기" />
+        <TextView android:id="@+id/btnExport" style="@style/BigButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp"
+            android:background="@drawable/btn_soft" android:drawableStart="@drawable/ic_share"
+            android:drawableTint="@color/primary" android:paddingStart="16dp"
+            android:paddingEnd="16dp" android:text="목록 내보내기" android:textColor="@color/primary" />
+    </LinearLayout>
 </FrameLayout>

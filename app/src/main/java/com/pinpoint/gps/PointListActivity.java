@@ -67,6 +67,7 @@ public class PointListActivity extends Activity {
         list.setAdapter(adapter);
 
         findViewById(R.id.btnImport).setOnClickListener(v -> pickFile());
+        findViewById(R.id.btnExport).setOnClickListener(v -> exportMenu());
         etSearch.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { filter(); }
@@ -84,10 +85,10 @@ public class PointListActivity extends Activity {
 
     // ───────────── 상단 메뉴 ─────────────
     @Override public boolean onCreateOptionsMenu(Menu m) {
-        m.add(0, M_EXPORT, 0, "내보내기").setIcon(R.drawable.ic_share).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         m.add(0, M_DEL_GROUP, 1, "선택한 그룹 삭제");
         m.add(0, M_DEL_ALL, 2, "전체 삭제");
         m.add(0, M_HELP, 3, "파일 형식 도움말");
+        m.add(0, M_EXPORT, 4, "목록 내보내기");
         return true;
     }
 
@@ -292,36 +293,47 @@ public class PointListActivity extends Activity {
             shown.add(p);
         }
         int total = PointStore.all(this).size();
-        tvCount.setText(shown.size() + "개  ·  누르면 바로 고정 · 길게 누르면 메뉴");
+        tvCount.setText(shown.size() + "개  ·  누르면 지도에서 보기 · 길게 누르면 메뉴");
         tvCount.setVisibility(total == 0 ? View.GONE : View.VISIBLE);
         empty.setVisibility(total == 0 ? View.VISIBLE : View.GONE);
         list.setVisibility(total == 0 ? View.GONE : View.VISIBLE);
         adapter.notifyDataSetChanged();
     }
 
+    /** 목록에서 누르기: 지도에서 그 위치를 보여주고 선택만 한다 (고정은 메인의 버튼으로) */
     private void select(Point p) {
+        startActivity(new Intent(this, MainActivity.class)
+                .putExtra(MainActivity.EXTRA_PICK_LAT, p.lat)
+                .putExtra(MainActivity.EXTRA_PICK_LON, p.lon)
+                .putExtra(MainActivity.EXTRA_PICK_NAME, p.name)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    /** 길게 누르기 메뉴의 '바로 고정' */
+    private void fixNow(Point p) {
         if (!MainActivity.ensureReady(this)) return;
         MockLocationService.start(this, p.lat, p.lon, p.name);
         toast(p.name + " 위치로 고정했어요");
-        startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        select(p);
     }
 
     private void itemMenu(Point p) {
-        String[] opts = {"이 위치로 고정", "좌표 복사", "이 좌표 공유", "이름 변경", "즐겨찾기에 추가", "삭제"};
+        String[] opts = {"지도에서 보기", "바로 고정하기", "좌표 복사", "이 좌표 공유", "이름 변경", "즐겨찾기에 추가", "삭제"};
         new AlertDialog.Builder(this).setTitle(p.name).setItems(opts, (d, w) -> {
             switch (w) {
                 case 0: select(p); break;
-                case 1:
+                case 1: fixNow(p); break;
+                case 2:
                     ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("coord", p.coordText()));
                     toast("복사됨: " + p.coordText());
                     break;
-                case 2:
+                case 3:
                     String txt = p.name + "\n" + p.coordText() + "\nhttps://www.google.com/maps?q="
                             + String.format(Locale.US, "%.6f,%.6f", p.lat, p.lon);
                     startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, txt), "좌표 공유"));
                     break;
-                case 3:
+                case 4:
                     EditText et = new EditText(this); et.setText(p.name);
                     FrameLayout box = new FrameLayout(this);
                     int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -330,12 +342,12 @@ public class PointListActivity extends Activity {
                             .setPositiveButton("저장", (d2, w2) -> { p.name = et.getText().toString().trim(); PointStore.save(this); filter(); })
                             .setNegativeButton("취소", null).show();
                     break;
-                case 4:
+                case 5:
                     PointStore.add(this, new Point(p.name, p.lat, p.lon, PointStore.FAV));
                     refreshGroups();
                     toast("즐겨찾기에 추가했어요");
                     break;
-                case 5:
+                case 6:
                     PointStore.remove(this, p); refreshGroups(); break;
             }
         }).show();
@@ -348,7 +360,7 @@ public class PointListActivity extends Activity {
                 "• 이름에 숫자가 있어도 됩니다\n• 위도/경도 순서가 바뀌어도 자동 인식\n• 도분초 38°07'24\"N 128°33'12\"E 지원\n" +
                 "• 한글 인코딩(UTF-8, EUC-KR) 자동 인식\n• # 으로 시작하는 줄은 무시\n\n" +
                 "■ 구글어스 KML, GPX 웨이포인트 지원\n\n" +
-                "■ 내보내기\n오른쪽 위 공유 아이콘으로 목록을 파일로 내보내 카톡으로 보낼 수 있어요. " +
+                "■ 내보내기\n아래 [목록 내보내기] 버튼으로 목록을 파일로 내보내 카톡으로 보낼 수 있어요. " +
                 "받은 사람이 그 파일을 핀포인트 GPS로 열면 그룹까지 그대로 들어갑니다.\n\n" +
                 "같은 파일 이름(그룹)으로 다시 불러오면 기존 목록이 새 내용으로 교체됩니다.")
                 .setPositiveButton("확인", null).show();

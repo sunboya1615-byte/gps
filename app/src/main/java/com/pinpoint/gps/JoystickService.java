@@ -22,6 +22,7 @@ import android.widget.Toast;
 
 /** 다른 앱 위에 떠 있는 조이스틱 */
 public class JoystickService extends Service {
+    public static volatile boolean showing = false;
     private WindowManager wm;
     private View root;
 
@@ -95,10 +96,12 @@ public class JoystickService extends Service {
 
         root = box;
         wm.addView(root, lp);
+        showing = true;
         return START_NOT_STICKY;
     }
 
     @Override public void onDestroy() {
+        showing = false;
         MockLocationService.joyX = 0; MockLocationService.joyY = 0;
         if (root != null) try { wm.removeView(root); } catch (Exception ignored) { }
         root = null;

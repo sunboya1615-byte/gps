@@ -31,9 +31,10 @@ import org.osmdroid.views.overlay.Marker;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    public static final String EXTRA_PICK_LAT = "pick_lat", EXTRA_PICK_LON = "pick_lon", EXTRA_PICK_NAME = "pick_name";
     private MapView map;
     private Marker mockMarker, targetMarker;
-    private TextView tvStatus, tvStatusSub, tvTarget, tvTargetName, btnStart, btnStop, btnSpeed, btnSetupWarn;
+    private TextView tvStatus, tvStatusSub, tvTarget, tvTargetName, btnStart, btnStop, btnSpeed, btnSetupWarn, btnJoy, btnCenter;
     private View dot;
     private EditText etCoord;
     private GeoPoint target;
@@ -61,6 +62,8 @@ public class MainActivity extends Activity {
         btnSpeed = findViewById(R.id.btnSpeed);
         btnSetupWarn = findViewById(R.id.btnSetupWarn);
         dot = findViewById(R.id.dot);
+        btnJoy = findViewById(R.id.btnJoy);
+        btnCenter = findViewById(R.id.btnCenter);
 
         map.setTileSource(TileSourceFactory.MAPNIK);
         map.setMultiTouchControls(true);
@@ -93,8 +96,8 @@ public class MainActivity extends Activity {
         btnStop.setOnClickListener(v -> MockLocationService.stop(this));
         findViewById(R.id.btnList).setOnClickListener(v -> startActivity(new Intent(this, PointListActivity.class)));
         findViewById(R.id.btnFav).setOnClickListener(v -> saveFavorite());
-        findViewById(R.id.btnJoy).setOnClickListener(v -> toggleJoystick());
-        findViewById(R.id.btnCenter).setOnClickListener(v -> {
+        btnJoy.setOnClickListener(v -> toggleJoystick());
+        btnCenter.setOnClickListener(v -> {
             followMock = true;
             GeoPoint p = MockLocationService.running ? new GeoPoint(MockLocationService.lat, MockLocationService.lon) : target;
             if (p != null) map.getController().animateTo(p);
@@ -106,6 +109,7 @@ public class MainActivity extends Activity {
         updateSpeedLabel();
 
         setTarget(last, Prefs.name(this));
+        handlePick(getIntent());
 
         if (!Prefs.guideShown(this) && !SetupChecks.allRequiredOk(this))
             startActivity(new Intent(this, SetupGuideActivity.class));
@@ -201,6 +205,8 @@ public class MainActivity extends Activity {
             map.getOverlays().remove(mockMarker);
             btnStop.setVisibility(View.GONE);
         }
+        btnCenter.setVisibility(MockLocationService.running ? View.VISIBLE : View.GONE);
+        btnJoy.setText(JoystickService.showing ? "조이스틱 끄기" : "조이스틱 켜기");
         updateStartButton();
         map.invalidate();
     }
@@ -225,7 +231,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateSpeedLabel() {
-        btnSpeed.setText(MockLocationService.SPEED_LABELS[Math.min(Prefs.speedIdx(this), MockLocationService.SPEED_LABELS.length - 1)]);
+        btnSpeed.setText("조이스틱 이동속도: " + MockLocationService.SPEED_LABELS[Math.min(Prefs.speedIdx(this), MockLocationService.SPEED_LABELS.length - 1)] + "  ▾");
     }
 
     private void saveFavorite() {
@@ -254,10 +260,16 @@ public class MainActivity extends Activity {
                     .setNegativeButton("취소", null).show();
             return;
         }
-        if (!MockLocationService.running) {
-            Toast.makeText(this, "먼저 위치 고정을 시작하세요", Toast.LENGTH_SHORT).show();
+        if (JoystickService.showing) {
+            stopService(new Intent(this, JoystickService.class));
+            btnJoy.postDelayed(this::refreshState, 200);
             return;
         }
+        if (!MockLocationService.running) {
+            Toast.makeText(this, "먼저 [이 위치로 고정]을 눌러 고정을 시작하세요.\n조이스틱은 고정된 위치를 움직이는 기능입니다.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, "조이스틱을 띄웠어요. 다른 앱 위에서도 위치를 움직일 수 있어요", Toast.LENGTH_SHORT).show();
         Intent i = new Intent(this, JoystickService.class);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }
@@ -265,9 +277,23 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (MockLocationService.running) {
+        if (!handlePick(intent) && MockLocationService.running) {
             followMock = true;
             setTarget(new GeoPoint(MockLocationService.lat, MockLocationService.lon), MockLocationService.name);
         }
+    }
+
+    /** 좌표 목록에서 고른 위치: 지도만 이동하고 선택 상태로 둔다 (고정은 버튼으로) */
+    private boolean handlePick(Intent i) {
+        if (i == null || !i.hasExtra(EXTRA_PICK_LAT)) return false;
+        GeoPoint p = new GeoPoint(i.getDoubleExtra(EXTRA_PICK_LAT, 0), i.getDoubleExtra(EXTRA_PICK_LON, 0));
+        String n = i.getStringExtra(EXTRA_PICK_NAME);
+        i.removeExtra(EXTRA_PICK_LAT);
+        setTarget(p, n);
+        followMock = false;
+        map.getController().setZoom(17.0);
+        map.getController().animateTo(p);
+        Toast.makeText(this, "'" + n + "' 선택됨 · [이 위치로 고정]을 누르면 고정됩니다", Toast.LENGTH_LONG).show();
+        return true;
     }
 }

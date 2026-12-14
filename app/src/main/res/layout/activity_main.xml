@@ -33,14 +33,16 @@
                         android:textColor="@color/muted" android:textSize="12sp"
                         android:fontFamily="monospace" />
                 </LinearLayout>
-                <ImageButton android:id="@+id/btnUpdate" android:layout_width="44dp"
-                    android:layout_height="44dp" android:background="@drawable/btn_icon"
-                    android:src="@drawable/ic_refresh" android:tint="#475569"
-                    android:contentDescription="업데이트" />
-                <ImageButton android:id="@+id/btnGuide" android:layout_width="44dp"
-                    android:layout_height="44dp" android:background="@drawable/btn_icon"
-                    android:src="@drawable/ic_tune" android:tint="#475569"
-                    android:contentDescription="설정 가이드" />
+                <TextView android:id="@+id/btnGuide" android:layout_width="56dp"
+                    android:layout_height="52dp" android:background="@drawable/btn_icon"
+                    android:drawableTop="@drawable/ic_tune" android:drawableTint="#475569"
+                    android:gravity="center" android:paddingTop="6dp" android:text="설정"
+                    android:textColor="#475569" android:textSize="11sp" />
+                <TextView android:id="@+id/btnUpdate" android:layout_width="56dp"
+                    android:layout_height="52dp" android:background="@drawable/btn_icon"
+                    android:drawableTop="@drawable/ic_refresh" android:drawableTint="#475569"
+                    android:gravity="center" android:paddingTop="6dp" android:text="업데이트"
+                    android:textColor="#475569" android:textSize="11sp" />
             </LinearLayout>
 
             <TextView android:id="@+id/btnSetupWarn" android:layout_width="match_parent"
@@ -54,20 +56,15 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- 오른쪽 플로팅 버튼 -->
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end" android:layout_marginEnd="14dp"
-            android:layout_marginBottom="36dp" android:orientation="vertical">
-            <ImageButton android:id="@+id/btnJoy" android:layout_width="52dp"
-                android:layout_height="52dp" android:background="@drawable/btn_round"
-                android:elevation="6dp" android:src="@drawable/ic_gamepad"
-                android:tint="@color/primary" android:contentDescription="조이스틱" />
-            <ImageButton android:id="@+id/btnCenter" android:layout_width="52dp"
-                android:layout_height="52dp" android:layout_marginTop="12dp"
-                android:background="@drawable/btn_round" android:elevation="6dp"
-                android:src="@drawable/ic_my_location" android:tint="#334155"
-                android:contentDescription="고정 위치로 이동" />
-        </LinearLayout>
+        <!-- 지도 위: 고정 위치로 돌아가기 -->
+        <TextView android:id="@+id/btnCenter" android:layout_width="wrap_content"
+            android:layout_height="44dp" android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp" android:layout_marginBottom="36dp"
+            android:background="@drawable/item_card" android:elevation="6dp"
+            android:drawableStart="@drawable/ic_my_location" android:drawableTint="@color/primary"
+            android:drawablePadding="6dp" android:gravity="center_vertical"
+            android:paddingStart="14dp" android:paddingEnd="16dp" android:text="고정 위치 보기"
+            android:textColor="@color/primary" android:textSize="13sp" android:textStyle="bold" />
     </FrameLayout>
 
     <!-- 하단 시트 -->
@@ -134,9 +131,15 @@
             <TextView android:id="@+id/btnFav" style="@style/Tile"
                 android:layout_marginStart="10dp" android:drawableTop="@drawable/ic_star"
                 android:text="즐겨찾기 저장" />
-            <TextView android:id="@+id/btnSpeed" style="@style/Tile"
+            <TextView android:id="@+id/btnJoy" style="@style/Tile"
                 android:layout_marginStart="10dp" android:drawableTop="@drawable/ic_gamepad"
-                android:text="걷기 5km/h" />
+                android:text="조이스틱 켜기" />
         </LinearLayout>
+
+        <TextView android:id="@+id/btnSpeed" android:layout_width="match_parent"
+            android:layout_height="40dp" android:layout_marginTop="6dp"
+            android:background="@drawable/btn_icon" android:gravity="center"
+            android:text="조이스틱 이동속도: 걷기 5km/h  ▾" android:textColor="@color/muted"
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>
