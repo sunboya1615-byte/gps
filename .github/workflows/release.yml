@@ -1,0 +1,30 @@
+# 태그(v1.0.3 등)를 올리면 release/PinGPS-v1.0.3.apk 로 GitHub 릴리스를 자동 생성합니다.
+# 앱은 이 릴리스를 보고 자동 업데이트 알림을 띄웁니다.
+name: Publish release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          APK="release/PinGPS-${TAG}.apk"
+          NOTES="release/notes/${TAG}.md"
+          test -f "$APK" || { echo "::error::$APK 파일이 없습니다"; exit 1; }
+          [ -f "$NOTES" ] || echo "$TAG" > "$NOTES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "$TAG" --notes-file "$NOTES" --latest
+          fi
