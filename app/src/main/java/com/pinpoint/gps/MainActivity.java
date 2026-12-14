@@ -34,7 +34,8 @@ public class MainActivity extends Activity {
     public static final String EXTRA_PICK_LAT = "pick_lat", EXTRA_PICK_LON = "pick_lon", EXTRA_PICK_NAME = "pick_name";
     private MapView map;
     private Marker mockMarker, targetMarker;
-    private TextView tvStatus, tvStatusSub, tvTarget, tvTargetName, btnStart, btnStop, btnSpeed, btnSetupWarn, btnJoy, btnCenter;
+    private TextView tvStatus, tvStatusSub, tvTarget, tvTargetName, btnStart, btnStop, btnSetupWarn, btnJoy, btnCenter;
+    private View badge;
     private View dot;
     private EditText etCoord;
     private GeoPoint target;
@@ -59,7 +60,7 @@ public class MainActivity extends Activity {
         etCoord = findViewById(R.id.etCoord);
         btnStart = findViewById(R.id.btnStart);
         btnStop = findViewById(R.id.btnStop);
-        btnSpeed = findViewById(R.id.btnSpeed);
+        badge = findViewById(R.id.badge);
         btnSetupWarn = findViewById(R.id.btnSetupWarn);
         dot = findViewById(R.id.dot);
         btnJoy = findViewById(R.id.btnJoy);
@@ -102,11 +103,8 @@ public class MainActivity extends Activity {
             GeoPoint p = MockLocationService.running ? new GeoPoint(MockLocationService.lat, MockLocationService.lon) : target;
             if (p != null) map.getController().animateTo(p);
         });
-        findViewById(R.id.btnGuide).setOnClickListener(v -> startActivity(new Intent(this, SetupGuideActivity.class)));
+        findViewById(R.id.btnSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         btnSetupWarn.setOnClickListener(v -> startActivity(new Intent(this, SetupGuideActivity.class)));
-        findViewById(R.id.btnUpdate).setOnClickListener(v -> startActivity(new Intent(this, UpdateActivity.class)));
-        btnSpeed.setOnClickListener(v -> chooseSpeed());
-        updateSpeedLabel();
 
         setTarget(last, Prefs.name(this));
         handlePick(getIntent());
@@ -124,6 +122,7 @@ public class MainActivity extends Activity {
         else registerReceiver(stateRx, f);
         followMock = true;
         btnSetupWarn.setVisibility(SetupChecks.allRequiredOk(this) ? View.GONE : View.VISIBLE);
+        refreshBadge();
         refreshState();
     }
 
@@ -161,6 +160,13 @@ public class MainActivity extends Activity {
             MockLocationService.start(this, target.getLatitude(), target.getLongitude(), targetName);
             followMock = true;
         }
+    }
+
+    /** 설정 버튼의 빨간 점: 필수 설정 미완료 또는 새 버전 있음 */
+    public void refreshBadge() {
+        String nv = Prefs.newVersion(this);
+        boolean newer = !nv.isEmpty() && Updater.compareVersion(nv, BuildConfig.VERSION_NAME) > 0;
+        badge.setVisibility(newer || !SetupChecks.allRequiredOk(this) ? View.VISIBLE : View.GONE);
     }
 
     /** 위치 고정 전 필수 설정 확인. 안 되어 있으면 가이드로 안내 */
@@ -218,20 +224,6 @@ public class MainActivity extends Activity {
                 && Math.abs(MockLocationService.lon - target.getLongitude()) < 1e-7;
         btnStart.setText(!MockLocationService.running ? "이 위치로 고정" : same ? "고정 중" : "여기로 이동");
         btnStart.setAlpha(same ? 0.55f : 1f);
-    }
-
-    private void chooseSpeed() {
-        new AlertDialog.Builder(this).setTitle("조이스틱 이동 속도")
-                .setSingleChoiceItems(MockLocationService.SPEED_LABELS, Prefs.speedIdx(this), (d, w) -> {
-                    Prefs.setSpeedIdx(this, w);
-                    MockLocationService.speedMps = MockLocationService.SPEED_VALUES[w];
-                    updateSpeedLabel();
-                    d.dismiss();
-                }).show();
-    }
-
-    private void updateSpeedLabel() {
-        btnSpeed.setText("조이스틱 이동속도: " + MockLocationService.SPEED_LABELS[Math.min(Prefs.speedIdx(this), MockLocationService.SPEED_LABELS.length - 1)] + "  ▾");
     }
 
     private void saveFavorite() {

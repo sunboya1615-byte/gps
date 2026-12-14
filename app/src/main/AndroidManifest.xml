@@ -58,6 +58,7 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".SettingsActivity" android:exported="false" android:label="설정" />
         <activity android:name=".SetupGuideActivity" android:exported="false" android:label="설정 가이드" />
         <activity android:name=".UpdateActivity" android:exported="false" android:label="앱 업데이트" android:launchMode="singleTop" />
 

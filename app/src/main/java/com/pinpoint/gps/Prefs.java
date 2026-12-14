@@ -27,4 +27,8 @@ public class Prefs {
 
     public static boolean guideShown(Context c) { return p(c).getBoolean("guideShown", false); }
     public static void setGuideShown(Context c) { p(c).edit().putBoolean("guideShown", true).apply(); }
+
+    /** 마지막으로 확인한 서버 최신 버전 중 '새 버전'인 것 (없으면 "") */
+    public static String newVersion(Context c) { return p(c).getString("newVer", ""); }
+    public static void setNewVersion(Context c, String v) { p(c).edit().putString("newVer", v == null ? "" : v).apply(); }
 }

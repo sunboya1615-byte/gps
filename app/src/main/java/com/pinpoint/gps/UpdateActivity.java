@@ -105,6 +105,7 @@ public class UpdateActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info i = Updater.check(url);
+                Prefs.setNewVersion(UpdateActivity.this, i.isNewer() ? i.versionName : "");
                 ui.post(() -> {
                     info = i;
                     btnCheck.setEnabled(true);
@@ -209,6 +210,8 @@ public class UpdateActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info i = Updater.check(url);
+                Prefs.setNewVersion(app, i.isNewer() ? i.versionName : "");
+                a.runOnUiThread(() -> { if (a instanceof MainActivity) ((MainActivity) a).refreshBadge(); });
                 if (!i.isNewer() || Prefs.skippedVersion(app) == i.skipKey()) return;
                 a.runOnUiThread(() -> {
                     if (a.isFinishing()) return;
