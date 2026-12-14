@@ -25,7 +25,8 @@
         android:usesCleartextTraffic="true">
 
         <activity android:name=".MainActivity" android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask" android:theme="@style/AppTheme.Main"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -68,5 +69,7 @@
                 android:value="floating joystick overlay for moving the mock location" />
         </service>
 
+        <provider android:name=".ExportProvider" android:authorities="com.pinpoint.gps.export"
+            android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

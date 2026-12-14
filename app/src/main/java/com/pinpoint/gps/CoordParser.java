@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
  *  - GPX: <wpt lat=".." lon=".."><name>..</name>
  */
 public class CoordParser {
+    public static final String GROUP_MARK = "#@그룹 ";
 
     private static final Pattern NUM = Pattern.compile("(?<![\\w.])[-+]?\\d{1,3}\\.\\d+(?![\\w.])|(?<![\\w.])[-+]?\\d{1,3}(?![\\w.°'\"])");
     private static final Pattern DMS = Pattern.compile(
@@ -35,6 +36,12 @@ public class CoordParser {
         int idx = 0;
         for (String raw : text.split("\\r?\\n|\\r")) {
             String line = raw.replace('\uFEFF', ' ').trim();
+            // 내보내기 파일의 그룹 표시:  #@그룹 양양.txt
+            if (line.startsWith(GROUP_MARK)) {
+                String g = line.substring(GROUP_MARK.length()).trim();
+                if (!g.isEmpty()) group = g;
+                continue;
+            }
             if (line.isEmpty() || line.startsWith("#") || line.startsWith("//")) continue;
             idx++;
             Point p = parseLine(line, group, idx);

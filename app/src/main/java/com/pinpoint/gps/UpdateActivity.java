@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -31,52 +30,55 @@ public class UpdateActivity extends Activity {
 
     private TextView tvStatus;
     private ProgressBar bar;
-    private Button btnCheck, btnInstall;
+    private TextView btnCheck, btnInstall;
     private EditText etUrl;
     private Updater.Info info;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        int p = dp(16);
+        setTitle("앱 업데이트");
+        if (getActionBar() != null) getActionBar().setDisplayHomeAsUpEnabled(true);
+        int p = Ui.dp(this, 14);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(p, p, p, p);
 
-        TextView ver = new TextView(this);
-        ver.setTextSize(16);
-        ver.setText("현재 버전: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
-        box.addView(ver);
+        LinearLayout c1 = Ui.card(this);
+        c1.addView(Ui.text(this, "현재 버전", 13, 0xFF64748B, false));
+        c1.addView(Ui.text(this, "v" + BuildConfig.VERSION_NAME, 26, 0xFF0F172A, true));
+        tvStatus = Ui.text(this, "", 14, 0xFF334155, false);
+        tvStatus.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        c1.addView(tvStatus);
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF2563EB));
+        bar.setVisibility(android.view.View.GONE);
+        c1.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 10)));
+        btnCheck = Ui.button(this, "업데이트 확인", false);
+        btnCheck.setOnClickListener(v -> check());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Ui.dp(this, 8);
+        c1.addView(btnCheck, lp);
+        btnInstall = Ui.button(this, "다운로드 및 설치", true);
+        btnInstall.setOnClickListener(v -> downloadAndInstall());
+        btnInstall.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, -2);
+        lp2.topMargin = Ui.dp(this, 10);
+        c1.addView(btnInstall, lp2);
+        box.addView(c1, Ui.cardLp(this));
 
-        TextView l = new TextView(this);
-        l.setText("\n업데이트 확인 주소 (GitHub Releases API 또는 version.json)");
-        l.setTextSize(12);
-        box.addView(l);
+        LinearLayout c2 = Ui.card(this);
+        c2.addView(Ui.text(this, "업데이트 확인 주소", 13, 0xFF64748B, false));
         etUrl = new EditText(this);
         etUrl.setText(Prefs.updateUrl(this));
         etUrl.setTextSize(12);
-        box.addView(etUrl);
-
-        btnCheck = new Button(this);
-        btnCheck.setText("업데이트 확인");
-        btnCheck.setOnClickListener(v -> check());
-        box.addView(btnCheck);
-
-        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(1000);
-        bar.setVisibility(android.view.View.GONE);
-        box.addView(bar);
-
-        tvStatus = new TextView(this);
-        tvStatus.setPadding(0, dp(10), 0, dp(10));
-        tvStatus.setTextSize(14);
-        box.addView(tvStatus);
-
-        btnInstall = new Button(this);
-        btnInstall.setText("다운로드 및 설치");
-        btnInstall.setEnabled(false);
-        btnInstall.setOnClickListener(v -> downloadAndInstall());
-        box.addView(btnInstall);
+        etUrl.setBackgroundResource(R.drawable.bg_input);
+        etUrl.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+        LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(-1, -2);
+        lp3.topMargin = Ui.dp(this, 6);
+        c2.addView(etUrl, lp3);
+        box.addView(c2, Ui.cardLp(this));
 
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.addView(box);
@@ -84,6 +86,11 @@ public class UpdateActivity extends Activity {
 
         if (getIntent().getBooleanExtra(EXTRA_AUTO, false)) check();
         handleInstallStatus(getIntent());
+    }
+
+    @Override public boolean onOptionsItemSelected(android.view.MenuItem i) {
+        if (i.getItemId() == android.R.id.home) { finish(); return true; }
+        return super.onOptionsItemSelected(i);
     }
 
     private void check() {
@@ -102,11 +109,11 @@ public class UpdateActivity extends Activity {
                     info = i;
                     btnCheck.setEnabled(true);
                     if (i.isNewer()) {
-                        tvStatus.setText("🆕 새 버전 " + i.versionName + " 이(가) 있습니다.\n\n" + i.notes);
-                        btnInstall.setEnabled(true);
+                        tvStatus.setText("새 버전 v" + i.versionName + " 이 있어요\n\n" + i.notes);
+                        btnInstall.setVisibility(android.view.View.VISIBLE);
                     } else {
-                        tvStatus.setText("✅ 최신 버전입니다. (서버: " + i.versionName + ")");
-                        btnInstall.setEnabled(false);
+                        tvStatus.setText("최신 버전을 사용 중이에요 (서버: v" + i.versionName + ")");
+                        btnInstall.setVisibility(android.view.View.GONE);
                     }
                 });
             } catch (Exception e) {
@@ -183,7 +190,7 @@ public class UpdateActivity extends Activity {
             Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) { tvStatus.setText("설치 확인 화면에서 [업데이트]를 누르세요."); startActivity(confirm); }
         } else if (st == PackageInstaller.STATUS_SUCCESS) {
-            tvStatus.setText("✅ 업데이트 완료");
+            tvStatus.setText("업데이트 완료");
         } else {
             String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             tvStatus.setText("설치 실패: " + msg + "\n(서명이 다른 APK이거나 버전코드가 낮으면 설치되지 않습니다)");

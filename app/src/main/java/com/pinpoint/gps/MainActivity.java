@@ -7,16 +7,14 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,7 +22,9 @@ import org.osmdroid.config.Configuration;
 import org.osmdroid.events.MapEventsReceiver;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.CustomZoomButtonsController;
 import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.CopyrightOverlay;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
 
@@ -33,9 +33,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private MapView map;
     private Marker mockMarker, targetMarker;
-    private TextView tvStatus, tvTarget;
+    private TextView tvStatus, tvStatusSub, tvTarget, tvTargetName, btnStart, btnStop, btnSpeed, btnSetupWarn;
+    private View dot;
     private EditText etCoord;
-    private Button btnSetupWarn;
     private GeoPoint target;
     private String targetName = "";
     private boolean followMock = true;
@@ -52,15 +52,25 @@ public class MainActivity extends Activity {
 
         map = findViewById(R.id.map);
         tvStatus = findViewById(R.id.tvStatus);
+        tvStatusSub = findViewById(R.id.tvStatusSub);
         tvTarget = findViewById(R.id.tvTarget);
+        tvTargetName = findViewById(R.id.tvTargetName);
         etCoord = findViewById(R.id.etCoord);
+        btnStart = findViewById(R.id.btnStart);
+        btnStop = findViewById(R.id.btnStop);
+        btnSpeed = findViewById(R.id.btnSpeed);
         btnSetupWarn = findViewById(R.id.btnSetupWarn);
+        dot = findViewById(R.id.dot);
 
         map.setTileSource(TileSourceFactory.MAPNIK);
         map.setMultiTouchControls(true);
+        map.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.NEVER);
         map.getController().setZoom(16.0);
         GeoPoint last = new GeoPoint(Prefs.lat(this), Prefs.lon(this));
         map.getController().setCenter(last);
+        CopyrightOverlay cr = new CopyrightOverlay(this);
+        cr.setOffset(8, (int) (30 * getResources().getDisplayMetrics().density));
+        map.getOverlays().add(cr);
 
         mockMarker = new Marker(map);
         mockMarker.setIcon(getDrawable(R.drawable.ic_pin));
@@ -79,27 +89,21 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.btnGo).setOnClickListener(v -> applyTyped());
         etCoord.setOnEditorActionListener((v, a, e) -> { if (a == EditorInfo.IME_ACTION_GO) { applyTyped(); return true; } return false; });
-        findViewById(R.id.btnStart).setOnClickListener(v -> startAtTarget());
-        findViewById(R.id.btnStop).setOnClickListener(v -> MockLocationService.stop(this));
+        btnStart.setOnClickListener(v -> startAtTarget());
+        btnStop.setOnClickListener(v -> MockLocationService.stop(this));
         findViewById(R.id.btnList).setOnClickListener(v -> startActivity(new Intent(this, PointListActivity.class)));
         findViewById(R.id.btnFav).setOnClickListener(v -> saveFavorite());
         findViewById(R.id.btnJoy).setOnClickListener(v -> toggleJoystick());
+        findViewById(R.id.btnCenter).setOnClickListener(v -> {
+            followMock = true;
+            GeoPoint p = MockLocationService.running ? new GeoPoint(MockLocationService.lat, MockLocationService.lon) : target;
+            if (p != null) map.getController().animateTo(p);
+        });
         findViewById(R.id.btnGuide).setOnClickListener(v -> startActivity(new Intent(this, SetupGuideActivity.class)));
         btnSetupWarn.setOnClickListener(v -> startActivity(new Intent(this, SetupGuideActivity.class)));
         findViewById(R.id.btnUpdate).setOnClickListener(v -> startActivity(new Intent(this, UpdateActivity.class)));
-
-        Spinner sp = findViewById(R.id.spSpeed);
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, MockLocationService.SPEED_LABELS);
-        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        sp.setAdapter(ad);
-        sp.setSelection(Prefs.speedIdx(this));
-        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                Prefs.setSpeedIdx(MainActivity.this, pos);
-                MockLocationService.speedMps = MockLocationService.SPEED_VALUES[pos];
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) { }
-        });
+        btnSpeed.setOnClickListener(v -> chooseSpeed());
+        updateSpeedLabel();
 
         setTarget(last, Prefs.name(this));
 
@@ -130,7 +134,9 @@ public class MainActivity extends Activity {
         targetName = name == null ? "" : name;
         targetMarker.setPosition(p);
         if (!map.getOverlays().contains(targetMarker)) map.getOverlays().add(targetMarker);
-        tvTarget.setText(String.format(Locale.US, "선택: %s%.6f, %.6f", targetName.isEmpty() ? "" : targetName + "  ", p.getLatitude(), p.getLongitude()));
+        tvTargetName.setText(targetName.isEmpty() ? "선택한 위치" : targetName);
+        tvTarget.setText(String.format(Locale.US, "%.6f, %.6f", p.getLatitude(), p.getLongitude()));
+        updateStartButton();
         map.invalidate();
     }
 
@@ -139,7 +145,10 @@ public class MainActivity extends Activity {
         if (ll == null) { Toast.makeText(this, "좌표 형식을 확인하세요 (예: 38.1234, 128.5678)", Toast.LENGTH_LONG).show(); return; }
         GeoPoint p = new GeoPoint(ll[0], ll[1]);
         setTarget(p, "");
+        followMock = false;
         map.getController().animateTo(p);
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(etCoord.getWindowToken(), 0);
+        etCoord.clearFocus();
     }
 
     private void startAtTarget() {
@@ -147,7 +156,6 @@ public class MainActivity extends Activity {
         if (ensureReady(this)) {
             MockLocationService.start(this, target.getLatitude(), target.getLongitude(), targetName);
             followMock = true;
-            Toast.makeText(this, "위치 고정 시작", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -179,18 +187,45 @@ public class MainActivity extends Activity {
         if (MockLocationService.running) {
             GeoPoint p = new GeoPoint(MockLocationService.lat, MockLocationService.lon);
             String n = MockLocationService.name;
-            tvStatus.setText(String.format(Locale.US, "● 고정 중%s\n%.6f, %.6f",
-                    n == null || n.isEmpty() ? "" : " : " + n, p.getLatitude(), p.getLongitude()));
-            tvStatus.setBackgroundColor(0xCC2E7D32);
+            tvStatus.setText(n == null || n.isEmpty() ? "GPS 고정 중" : "고정 중 · " + n);
+            tvStatusSub.setText(String.format(Locale.US, "%.6f, %.6f", p.getLatitude(), p.getLongitude()));
+            dot.setBackgroundTintList(ColorStateList.valueOf(0xFF16A34A));
             mockMarker.setPosition(p);
             if (!map.getOverlays().contains(mockMarker)) map.getOverlays().add(mockMarker);
             if (followMock) map.getController().setCenter(p);
+            btnStop.setVisibility(View.VISIBLE);
         } else {
-            tvStatus.setText("● 중지됨");
-            tvStatus.setBackgroundColor(0xCC000000);
+            tvStatus.setText("GPS 고정 꺼짐");
+            tvStatusSub.setText("실제 GPS 사용 중");
+            dot.setBackgroundTintList(ColorStateList.valueOf(0xFF94A3B8));
             map.getOverlays().remove(mockMarker);
+            btnStop.setVisibility(View.GONE);
         }
+        updateStartButton();
         map.invalidate();
+    }
+
+    private void updateStartButton() {
+        if (btnStart == null || target == null) return;
+        boolean same = MockLocationService.running
+                && Math.abs(MockLocationService.lat - target.getLatitude()) < 1e-7
+                && Math.abs(MockLocationService.lon - target.getLongitude()) < 1e-7;
+        btnStart.setText(!MockLocationService.running ? "이 위치로 고정" : same ? "고정 중" : "여기로 이동");
+        btnStart.setAlpha(same ? 0.55f : 1f);
+    }
+
+    private void chooseSpeed() {
+        new AlertDialog.Builder(this).setTitle("조이스틱 이동 속도")
+                .setSingleChoiceItems(MockLocationService.SPEED_LABELS, Prefs.speedIdx(this), (d, w) -> {
+                    Prefs.setSpeedIdx(this, w);
+                    MockLocationService.speedMps = MockLocationService.SPEED_VALUES[w];
+                    updateSpeedLabel();
+                    d.dismiss();
+                }).show();
+    }
+
+    private void updateSpeedLabel() {
+        btnSpeed.setText(MockLocationService.SPEED_LABELS[Math.min(Prefs.speedIdx(this), MockLocationService.SPEED_LABELS.length - 1)]);
     }
 
     private void saveFavorite() {
@@ -198,17 +233,21 @@ public class MainActivity extends Activity {
         EditText et = new EditText(this);
         et.setHint("이름");
         et.setText(targetName);
-        new AlertDialog.Builder(this).setTitle("즐겨찾기에 저장").setView(et)
+        int p = (int) (20 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(p, p / 2, p, 0);
+        box.addView(et);
+        new AlertDialog.Builder(this).setTitle("즐겨찾기에 저장").setView(box)
                 .setPositiveButton("저장", (d, w) -> {
                     String n = et.getText().toString().trim();
                     PointStore.add(this, new Point(n.isEmpty() ? "즐겨찾기" : n, target.getLatitude(), target.getLongitude(), PointStore.FAV));
-                    Toast.makeText(this, "저장됨", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "즐겨찾기에 저장했어요", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("취소", null).show();
     }
 
     private void toggleJoystick() {
-        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
+        if (!android.provider.Settings.canDrawOverlays(this)) {
             new AlertDialog.Builder(this).setTitle("권한 필요")
                     .setMessage("조이스틱을 다른 앱 위에 띄우려면 '다른 앱 위에 표시' 권한이 필요합니다.")
                     .setPositiveButton("설정 열기", (d, w) -> SetupChecks.open(this, "overlay"))

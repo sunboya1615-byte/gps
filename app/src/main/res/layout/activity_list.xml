@@ -1,37 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="8dp">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button android:id="@+id/btnImport" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:backgroundTint="#1565C0" android:textColor="#FFFFFF"
-            android:text="📄 좌표 파일 불러오기" />
-        <Button android:id="@+id/btnMenu" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="관리" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/primary" android:orientation="vertical"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingBottom="14dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+                android:background="@drawable/bg_card" android:gravity="center_vertical"
+                android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="14dp">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:src="@drawable/ic_search" android:tint="#94A3B8" />
+                <EditText android:id="@+id/etSearch" android:layout_width="0dp"
+                    android:layout_height="match_parent" android:layout_weight="1"
+                    android:layout_marginStart="10dp" android:background="@null"
+                    android:hint="이름 검색  (예: 양양, b5)" android:singleLine="true"
+                    android:textColorHint="#94A3B8" android:textSize="15sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:scrollbars="none">
+            <LinearLayout android:id="@+id/chips" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:orientation="horizontal"
+                android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="12dp" />
+        </HorizontalScrollView>
+
+        <TextView android:id="@+id/tvCount" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:paddingStart="18dp" android:paddingTop="10dp"
+            android:paddingBottom="4dp" android:textColor="@color/muted" android:textSize="12sp" />
+
+        <ListView android:id="@+id/list" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false"
+            android:divider="@null" android:dividerHeight="8dp" android:fastScrollEnabled="true"
+            android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp"
+            android:paddingBottom="96dp" android:scrollbarStyle="outsideOverlay" />
+
+        <LinearLayout android:id="@+id/empty" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+            android:orientation="vertical" android:padding="32dp" android:visibility="gone">
+            <ImageView android:layout_width="84dp" android:layout_height="84dp"
+                android:background="@drawable/bg_avatar" android:padding="20dp"
+                android:src="@drawable/ic_file" android:tint="@color/primary" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:text="불러온 좌표가 없어요"
+                android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:gravity="center" android:lineSpacingExtra="3dp"
+                android:text="아래 [파일 불러오기]로 txt · csv · kml · gpx 파일을 선택하세요.\n카톡에서 받은 파일을 '다른 앱으로 열기'해도 됩니다.\n\n양양대치-b5    38.123456  128.654321"
+                android:textColor="@color/muted" android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <EditText android:id="@+id/etSearch" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:hint="🔍 이름 검색 (예: 양양, b5)" android:singleLine="true" />
-        <Spinner android:id="@+id/spGroup" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-    </LinearLayout>
-
-    <TextView android:id="@+id/tvCount" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#777777"
-        android:paddingBottom="4dp" />
-
-    <ListView android:id="@+id/list" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1"
-        android:fastScrollEnabled="true" />
-
-    <TextView android:id="@+id/tvEmpty" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
-        android:padding="24dp" android:textColor="#777777" android:visibility="gone"
-        android:text="불러온 좌표가 없습니다.\n\n[좌표 파일 불러오기]를 눌러 txt / csv / kml / gpx 파일을 선택하세요.\n\n파일 예시 (한 줄에 하나):\n양양대치-b5    38.123456  128.654321\n속초항-a1, 38.2070, 128.5918" />
-</LinearLayout>
+    <TextView android:id="@+id/btnImport" style="@style/BigButton"
+        android:layout_width="wrap_content" android:layout_gravity="bottom|end"
+        android:layout_margin="18dp" android:background="@drawable/btn_primary"
+        android:drawableStart="@drawable/ic_add" android:elevation="8dp"
+        android:paddingStart="18dp" android:paddingEnd="22dp" android:text="파일 불러오기" />
+</FrameLayout>

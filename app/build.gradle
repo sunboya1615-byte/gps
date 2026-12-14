@@ -14,8 +14,8 @@ android {
         minSdk 24
         targetSdk 34
         // ▼ 업데이트 배포 시 versionCode는 반드시 1씩 올리세요
-        versionCode 2
-        versionName '1.0.1'
+        versionCode 3
+        versionName '1.0.2'
         // ▼ 기본 업데이트 확인 주소 (앱 안 [업데이트] 화면에서 변경 가능)
         buildConfigField 'String', 'DEFAULT_UPDATE_URL', '"https://api.github.com/repos/sunboya1615-byte/gps/releases/latest"'
     }
